@@ -16,6 +16,7 @@ Usage:
 """
 
 import argparse
+import json
 import sys
 from datetime import datetime
 from pathlib import Path
@@ -88,11 +89,11 @@ def run_analysis(topic: str, n: int, sections: list[str], output: str | None) ->
     if sections == list(SECTION_NAMES.keys()):
         # Run full analysis
         console.print("[cyan]Running full analysis...[/]")
-        result = tool._run(f'{{"topic": "{topic}", "n_sources": {n}}}')
+        result = tool._run(json.dumps({"topic": topic, "n_sources": n}))
     else:
         # Run selected sections only by calling the tool and filtering output
         console.print(f"[cyan]Running sections: {', '.join(sections)}[/]")
-        result = tool._run(f'{{"topic": "{topic}", "n_sources": {n}}}')
+        result = tool._run(json.dumps({"topic": topic, "n_sources": n}))
         # Filter to requested sections
         section_headers = {
             "inflation":     "## 1. Certainty Inflation",
