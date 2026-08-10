@@ -54,12 +54,14 @@ def _load_oracle_output(case_id: int) -> dict:
         "finding", "margin_note", "section_i", "section_ii", "section_iii",
         "section_iv", "section_v", "section_vi", "attribution", "confidence", "signature",
     ]}
-    for path in [Path(f"output/case_{case_id}/report.md"), Path("output/report.md")]:
-        if path.exists():
-            try:
-                return _parse_oracle_output(path.read_text(encoding="utf-8"))
-            except Exception:
-                pass
+    # Case isolation: a case only ever reads its own report. No global fallback —
+    # a shared output/report.md would let one case render another case's finding.
+    case_report = Path(f"output/case_{case_id}/report.md")
+    if case_report.exists():
+        try:
+            return _parse_oracle_output(case_report.read_text(encoding="utf-8"))
+        except Exception:
+            pass
     return empty
 
 
