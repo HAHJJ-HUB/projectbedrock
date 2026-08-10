@@ -71,7 +71,7 @@
       </div>
       {% else %}
       <div class="analysis-body">
-        {{ analysis | replace('\n', '<br>') | safe }}
+        {% for line in (analysis or '').split('\n') %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}
       </div>
       {% endif %}
     </div>
