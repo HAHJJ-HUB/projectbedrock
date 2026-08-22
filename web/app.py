@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
+import markupsafe
 from fastapi import BackgroundTasks, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -35,6 +36,14 @@ from report_html import _confidence_level, _finding_paragraphs, _parse_oracle_ou
 
 app = FastAPI(title="Case File Dashboard")
 templates = Jinja2Templates(directory="web/templates")
+
+
+def _nl2br(s: str) -> markupsafe.Markup:
+    escaped = markupsafe.escape(s)
+    return markupsafe.Markup(str(escaped).replace("\n", markupsafe.Markup("<br>")))
+
+
+templates.env.filters["nl2br"] = _nl2br
 
 static_path = Path("web/static")
 static_path.mkdir(parents=True, exist_ok=True)

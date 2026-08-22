@@ -61,7 +61,7 @@
     </div>
 
     <div style="padding:24px 28px">
-      {% if "No stored findings" in analysis or "error" in analysis.lower() %}
+      {% if "No stored findings" in analysis %}
       <div style="text-align:center;padding:48px 0">
         <div class="eyebrow" style="margin-bottom:12px">No corpus available</div>
         <p style="font-family:var(--font-serif);font-style:italic;font-size:14px;color:var(--brass-faded);margin-bottom:24px">
@@ -71,7 +71,7 @@
       </div>
       {% else %}
       <div class="analysis-body">
-        {{ analysis | replace('\n', '<br>') | safe }}
+        {{ analysis | nl2br }}
       </div>
       {% endif %}
     </div>
