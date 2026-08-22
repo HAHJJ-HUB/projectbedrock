@@ -58,6 +58,122 @@
   justify-content: center;
 }
 
+/* ── Activation transition — briefing → operations ───────────────────────── */
+.activation {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--wood-deepest);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+}
+.activation.is-open { display: flex; }
+
+.act-line {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 22px;
+  color: var(--bone);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.act-line.is-in { opacity: 1; }
+
+.act-record {
+  margin-top: 14px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.act-record.is-in { opacity: 1; }
+.act-case-num {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: var(--brass);
+  letter-spacing: 0.08em;
+  margin-bottom: 6px;
+}
+.act-stamp {
+  font-family: var(--font-sans);
+  font-size: 9px; font-weight: 500;
+  letter-spacing: 0.25em; text-transform: uppercase;
+  color: var(--brass-faded);
+}
+
+.act-roster {
+  display: grid;
+  grid-template-columns: repeat(4, 132px);
+  gap: 10px;
+  margin-top: 44px;
+}
+@media (max-width: 640px) {
+  .act-roster { grid-template-columns: repeat(2, 132px); }
+}
+
+.act-card {
+  background: var(--wood-mid);
+  border: 0.5px solid var(--border-dark);
+  border-top: 2px solid;
+  padding: 12px 12px 10px;
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.act-card.is-in { opacity: 1; transform: translateY(0); }
+.act-card[data-filer="infiltrator"] { border-top-color: var(--filer-infiltrator); }
+.act-card[data-filer="ghost"]       { border-top-color: var(--filer-ghost); }
+.act-card[data-filer="nexus"]       { border-top-color: var(--filer-nexus); }
+.act-card[data-filer="oracle"]      { border-top-color: var(--filer-oracle); }
+
+.act-card-name {
+  font-family: var(--font-sans);
+  font-size: 11px; font-weight: 500;
+  color: var(--bone);
+}
+.act-card-status {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  color: var(--brass-faded);
+  margin-top: 8px;
+}
+.act-card.is-in .act-card-status { color: var(--brass); }
+.act-card-note {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 10px;
+  color: var(--brass-deepest);
+  margin-top: 3px;
+  min-height: 13px;
+}
+
+.act-foot {
+  margin-top: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  max-width: 570px;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.act-foot.is-in { opacity: 1; }
+.act-countdown {
+  font-family: var(--font-sans);
+  font-size: 10px; font-weight: 500;
+  letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--brass-faded);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .act-line, .act-record, .act-card, .act-foot { transition: none; }
+}
+
 /* ── Case header — never let actions collide with the title ──────────────── */
 .case-header {
   display: flex;
@@ -436,6 +552,41 @@
   </div>
 
 </div>
+
+<!-- Activation transition -->
+<div class="activation" id="activation" role="status" aria-live="polite">
+
+  <div class="act-line" id="act-line">The unit has been convened.</div>
+
+  <div class="act-record" id="act-record">
+    <div class="act-case-num">№ {{ case.case_number }}</div>
+    <div class="act-stamp">Recorded into the file &middot; <span id="act-timestamp"></span></div>
+  </div>
+
+  <div class="act-roster">
+    {% for num, name, filer, note in [
+      ("01","Infiltrator","infiltrator",""),
+      ("02","Ghost",      "ghost",      "carrying a folder"),
+      ("03","Nexus",      "nexus",      ""),
+      ("04","Oracle",     "oracle",     ""),
+    ] %}
+    <div class="act-card" data-filer="{{ filer }}">
+      <div class="flex items-center justify-between">
+        <span class="act-card-name">{{ name }}</span>
+        <div class="badge badge-{{ filer }}" style="width:18px;height:18px;font-size:7px">{{ num }}</div>
+      </div>
+      <div class="act-card-status">&#9642; in room</div>
+      <div class="act-card-note">{{ note }}</div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="act-foot" id="act-foot">
+    <span class="act-countdown" id="act-countdown">Room sealing in 2&hellip;</span>
+    <button type="button" class="btn btn-primary" id="act-skip">Work begins &#8599;</button>
+  </div>
+
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -452,11 +603,56 @@ function pollRuns() {
 }
 pollRuns();
 
-document.getElementById('run-form')?.addEventListener('submit', () => {
-  const btn = document.getElementById('run-btn');
-  btn.textContent = 'The unit is convening…';
-  btn.disabled = true;
-  btn.style.opacity = '0.5';
-});
+// ── Activation transition ────────────────────────────────────────────────
+const runForm = document.getElementById('run-form');
+const overlay = document.getElementById('activation');
+
+if (runForm && overlay) {
+  const cards = overlay.querySelectorAll('.act-card');
+  const oracleCard = overlay.querySelector('.act-card[data-filer="oracle"]');
+  const oracleStatus = oracleCard.querySelector('.act-card-status');
+  const countdown = document.getElementById('act-countdown');
+  const timers = [];
+  let submitted = false;
+
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+
+  function seal() {
+    if (submitted) return;
+    submitted = true;
+    timers.forEach(clearTimeout);
+    runForm.submit();
+  }
+
+  document.getElementById('act-skip').addEventListener('click', seal);
+
+  runForm.addEventListener('submit', (e) => {
+    if (submitted) return;
+    e.preventDefault();
+
+    const now = new Date();
+    document.getElementById('act-timestamp').textContent =
+      now.toISOString().slice(0, 16).replace('T', ' ');
+
+    overlay.classList.add('is-open');
+
+    at(60,   () => document.getElementById('act-line').classList.add('is-in'));
+    at(500,  () => document.getElementById('act-record').classList.add('is-in'));
+    at(1200, () => cards[0].classList.add('is-in'));
+    at(2000, () => cards[1].classList.add('is-in'));
+    at(2700, () => cards[2].classList.add('is-in'));
+
+    // Oracle arrives last — she writes the finding last.
+    at(3400, () => {
+      oracleStatus.innerHTML = '&#8635; arriving';
+      oracleCard.classList.add('is-in');
+    });
+    at(3900, () => { oracleStatus.innerHTML = '&#9642; in room'; });
+
+    at(4100, () => document.getElementById('act-foot').classList.add('is-in'));
+    at(4400, () => { countdown.innerHTML = 'Room sealing in 1&hellip;'; });
+    at(5000, seal);
+  });
+}
 </script>
 {% endblock %}
